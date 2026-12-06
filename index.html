@@ -3,39 +3,179 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WebGIS Peta Interaktif</title>
-
-  <!-- Leaflet CSS (peta interaktif tanpa perlu install lokal) -->
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-  />
+  <title>WebGIS Peta Satelit UNESA &amp; PTN Surabaya</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="style.css" />
+  <style>
+    .location-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+    }
+    .color-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1.5px solid #ffffff;
+    }
+  </style>
 </head>
 <body>
   <header class="topbar">
     <div>
-      <h1>WebGIS Peta Lokasi</h1>
-      <p id="subtitle">Peta interaktif berbasis web (HTML, CSS, JS &amp; Leaflet)</p>
+      <h1>WebGIS Peta Lokasi UNESA</h1>
+      <p id="subtitle">Tampilan peta satelit &amp; titik kampus di Surabaya berbasis Leaflet</p>
     </div>
-    <span class="badge">GitHub Pages Ready</span>
+    <span class="badge">Satellite Mode</span>
   </header>
 
   <main class="layout">
-    <section id="map" aria-label="Peta interaktif"></section>
-
+    <section id="map" aria-label="Peta satelit interaktif"></section>
     <aside class="sidebar">
       <h2>Daftar Lokasi</h2>
       <ul id="location-list" class="location-list"></ul>
-
       <div id="info-card" class="info-card">
         <h3>Detail Lokasi</h3>
-        <p id="info-text">Klik marker di peta atau pilih salah satu item di daftar.</p>
+        <p id="info-text">Klik titik di peta atau pilih salah satu item di daftar.</p>
       </div>
     </aside>
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="app.js"></script>
+  <script>
+    const locations = [
+      {
+        name: "UNESA Ketintang",
+        coords: [-7.3154, 112.7289],
+        color: "#f97316",
+        desc: "Kampus UNESA Ketintang, Surabaya."
+      },
+      {
+        name: "UNESA Lidah Wetan",
+        coords: [-7.3016, 112.6761],
+        color: "#38bdf8",
+        desc: "Kampus UNESA Lidah Wetan, Surabaya."
+      },
+      {
+        name: "ITS Manyar",
+        coords: [-7.2914, 112.7618],
+        color: "#22c55e",
+        desc: "Kampus ITS Manyar, Surabaya."
+      },
+      {
+        name: "ITS Sukolilo",
+        coords: [-7.2824, 112.7949],
+        color: "#2563eb",
+        desc: "Kampus ITS Sukolilo, Surabaya."
+      },
+      {
+        name: "UIN Sunan Ampel",
+        coords: [-7.3347, 112.7359],
+        color: "#ec4899",
+        desc: "Kampus UIN Sunan Ampel Surabaya."
+      },
+      {
+        name: "UNAIR A",
+        coords: [-7.2654, 112.7586],
+        color: "#a855f7",
+        desc: "Kampus UNAIR Kampus A, Surabaya."
+      },
+      {
+        name: "UNAIR B",
+        coords: [-7.2704, 112.7582],
+        color: "#84cc16",
+        desc: "Kampus UNAIR Kampus B, Surabaya."
+      },
+      {
+        name: "UNAIR C",
+        coords: [-7.2673, 112.7845],
+        color: "#eab308",
+        desc: "Kampus UNAIR Kampus C, Surabaya."
+      },
+      {
+        name: "UPNV Jatim",
+        coords: [-7.3335, 112.7884],
+        color: "#06b6d4",
+        desc: "Kampus UPN Veteran Jawa Timur, Surabaya."
+      }
+    ];
+
+    const map = L.map("map").setView([-7.302, 112.745], 12);
+
+    const satelliteLayer = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {
+        maxZoom: 19,
+        attribution: "Tiles &copy; Esri"
+      }
+    ).addTo(map);
+
+    const osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors"
+    });
+
+    L.control.layers(
+      {
+        "Satelit (Esri)": satelliteLayer,
+        "Peta Jalan (OSM)": osmLayer
+      },
+      null,
+      { position: "topright" }
+    ).addTo(map);
+
+    const listEl = document.getElementById("location-list");
+    const infoTextEl = document.getElementById("info-text");
+
+    locations.forEach((loc, idx) => {
+      const marker = L.circleMarker(loc.coords, {
+        radius: 8,
+        fillColor: loc.color,
+        color: "#ffffff",
+        weight: 2,
+        opacity: 1,
+        fillOpacity: 0.95
+      })
+        .addTo(map)
+        .bindPopup("<strong>" + loc.name + "</strong><br>" + loc.desc);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "location-btn";
+
+      const dot = document.createElement("span");
+      dot.className = "color-dot";
+      dot.style.backgroundColor = loc.color;
+
+      const label = document.createElement("span");
+      label.textContent = loc.name;
+
+      btn.appendChild(dot);
+      btn.appendChild(label);
+
+      const pilih = () => {
+        document.querySelectorAll(".location-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        map.setView(loc.coords, 15);
+        marker.openPopup();
+        infoTextEl.textContent = loc.name + " — " + loc.desc;
+      };
+
+      marker.on("click", pilih);
+      btn.addEventListener("click", pilih);
+
+      const li = document.createElement("li");
+      li.appendChild(btn);
+      listEl.appendChild(li);
+
+      if (idx === 0) {
+        btn.classList.add("active");
+        infoTextEl.textContent = loc.name + " — " + loc.desc;
+      }
+    });
+  </script>
 </body>
 </html>
